@@ -67,8 +67,16 @@ void editorSave() {
 
   int fd = open(E.filename, O_RDWR | O_CREAT, 0644);
   if (fd != -1) {
-    if (ftruncate(fd, len) == -1) {
-      if (write(fd, buf, len) == len) {
+    if (ftruncate(fd, len) != -1) {
+      int written = 0;
+      while (written < len) {
+        ssize_t n = write(fd, buf + written, len - written);
+        if (n <= 0)
+          break;
+        written += n;
+      }
+
+      if (written == len) {
         close(fd);
         free(buf);
         E.dirty = 0;

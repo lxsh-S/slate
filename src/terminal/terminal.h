@@ -36,6 +36,7 @@ struct editorConfig {
 enum editorHighlight {
   HL_NORMAL = 0,
   HL_NUMBER,
+  HL_MATCH,
 };
 
 void editorInsertRow(int at, char *s, size_t len);

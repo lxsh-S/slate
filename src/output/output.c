@@ -79,7 +79,7 @@ void editorDrawRows(struct abuf *ab) {
       for (j = 0; j < len; j++) {
         if (hl[j] == HL_NORMAL) {
           if (current_color != -1) {
-            abAppend(ab, "\x1b[31m", 5);
+            abAppend(ab, "\x1b[39m", 5);
             current_color = -1;
           }
           abAppend(ab, &c[j], 1);

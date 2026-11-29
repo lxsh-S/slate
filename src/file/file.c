@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "../output/output.h"
+#include "../read_input/keyboard.h"
 #include "../terminal/terminal.h"
 
 #include <errno.h>
@@ -59,7 +60,12 @@ void editorOpen(char *filename) {
 
 void editorSave() {
   if (E.filename == NULL) {
-    return;
+    E.filename = editorPrompt("Save as: %s or (ESC to cancel)");
+
+    if (E.filename == NULL) {
+      editorSetStatusMessage("Save aborted..");
+      return;
+    }
   }
 
   int len;

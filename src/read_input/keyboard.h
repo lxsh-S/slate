@@ -16,6 +16,8 @@ enum editorKey {
 
 void editorProcessKeypress(void);
 
+char *editorPrompt(char *prompt);
+
 int editorReadKey();
 
 #endif // !KEYBOARD_H

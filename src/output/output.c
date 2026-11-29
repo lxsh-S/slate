@@ -1,4 +1,5 @@
 #include "output.h"
+#include "../read_input/keyboard.h"
 #include "../terminal/terminal.h"
 #include <stdarg.h>
 #include <stdio.h>

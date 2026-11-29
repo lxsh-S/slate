@@ -8,4 +8,6 @@ void editorRefreshScreen();
 
 void editorRefreshScreen();
 
+// prototypes
 void editorSetStatusMessage(const char *fmt, ...);
+void editorRefreshScreen();

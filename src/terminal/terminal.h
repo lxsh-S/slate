@@ -49,6 +49,8 @@ void abFree(struct abuf *ab);
 
 void editorRowInsertChar(erow *row, int at, int c);
 void editorInsertChar(int c);
+void editorRowDelChar(erow *row, int at);
+void editorDelChar();
 
 // represents an emty buf
 // acts as cunstructor for

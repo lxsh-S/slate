@@ -3,4 +3,6 @@
 
 void editorOpen(char *filename);
 
+void editorSave();
+
 #endif // !FILE_H

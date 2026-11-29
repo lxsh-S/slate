@@ -24,6 +24,7 @@ struct editorConfig {
   int screencolumns;
   int numrows;
   erow *row;
+  int dirty;
   char *filename;
   char statusmsg[80];
   time_t statusmsg_time;

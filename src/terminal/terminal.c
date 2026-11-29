@@ -189,6 +189,7 @@ void editorAppendRow(char *s, size_t len) {
   editorUpdateRow(&E.row[E.numrows]);
 
   E.numrows++;
+  E.dirty++;
 }
 
 void editorRowInsertChar(erow *row, int at, int c) {
@@ -201,6 +202,8 @@ void editorRowInsertChar(erow *row, int at, int c) {
   row->size++;
   row->chars[at] = c;
   editorUpdateRow(row);
+
+  E.dirty++;
 }
 
 void editorInsertChar(int c) {
@@ -220,6 +223,7 @@ void initEditor() {
   E.coloff = 0;
   E.numrows = 0;
   E.row = NULL;
+  E.dirty = 0;
   E.filename = NULL;
   E.statusmsg[0] = '\0';
   E.statusmsg_time = 0;

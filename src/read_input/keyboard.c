@@ -1,4 +1,5 @@
 #include "keyboard.h"
+#include "../file/file.h"
 #include "../terminal/terminal.h"
 #include <errno.h>
 #include <stdlib.h>
@@ -134,6 +135,10 @@ void editorProcessKeypress() {
     write(STDOUT_FILENO, "\x1b[2J", 4);
     write(STDOUT_FILENO, "\x1b[H", 3);
     exit(0);
+    break;
+
+  case CTRL_KEY('s'):
+    editorSave();
     break;
 
   case HOME_KEY:

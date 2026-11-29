@@ -1,7 +1,9 @@
 #include "keyboard.h"
 #include "../file/file.h"
 #include "../output/output.h"
+#include "../search/find.h"
 #include "../terminal/terminal.h"
+
 #include <ctype.h>
 #include <errno.h>
 #include <stdlib.h>
@@ -200,6 +202,10 @@ void editorProcessKeypress() {
   case END_KEY:
     if (E.cy < E.numrows)
       E.cx = E.row[E.cy].size;
+    break;
+
+  case CTRL_KEY('f'):
+    editorFind();
     break;
 
   case BACKSPACE:

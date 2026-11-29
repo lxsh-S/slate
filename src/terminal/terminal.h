@@ -42,6 +42,7 @@ struct abuf {
 };
 
 int editorRowCxToRx(erow *row, int cx);
+int editorRowRxToCx(erow *row, int rx);
 
 void abAppend(struct abuf *ab, const char *s, int len);
 

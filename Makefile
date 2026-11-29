@@ -6,7 +6,8 @@ SRCS = src/main.c \
 			 src/file/file.c \
 			 src/output/output.c \
 			 src/read_input/keyboard.c \
-			 src/terminal/terminal.c
+			 src/terminal/terminal.c \
+			 src/search/find.c
 
 OBJS = $(SRCS:.c=.o)
 

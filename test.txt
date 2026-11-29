@@ -1,0 +1,14 @@
+
+This is a test file
+
+Enter keys work
+
+No flickering
+
+Cursor doesnt go out of the screen
+
+Can save files
+
+backspace and delete keys work
+
+:)

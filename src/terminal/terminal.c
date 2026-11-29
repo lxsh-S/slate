@@ -170,21 +170,25 @@ void editorUpdateRow(erow *row) {
   row->rsize = idx;
 }
 
-void editorAppendRow(char *s, size_t len) {
-  erow *new_row = realloc(E.row, sizeof(erow) * (E.numrows + 1));
-  if (new_row == NULL)
-    die("realloc");
-  E.row = new_row;
+void editorInsertRow(int at, char *s, size_t len) {
 
-  E.row[E.numrows].size = len;
-  E.row[E.numrows].chars = malloc(len + 1);
-  if (E.row[E.numrows].chars == NULL)
+  if (at < 0 || at > E.numrows) {
+    return;
+  }
+
+  E.row = realloc(E.row, sizeof(erow) * (E.numrows + 1));
+
+  memmove(&E.row[at + 1], &E.row[at], sizeof(erow) * (E.numrows - at));
+
+  E.row[at].size = len;
+  E.row[at].chars = malloc(len + 1);
+  if (E.row[at].chars == NULL)
     die("malloc");
-  memcpy(E.row[E.numrows].chars, s, len);
-  E.row[E.numrows].chars[len] = '\0';
+  memcpy(E.row[at].chars, s, len);
+  E.row[at].chars[len] = '\0';
 
-  E.row[E.numrows].rsize = 0;
-  E.row[E.numrows].render = NULL;
+  E.row[at].rsize = 0;
+  E.row[at].render = NULL;
 
   editorUpdateRow(&E.row[E.numrows]);
 
@@ -233,6 +237,22 @@ void editorRowAppendString(erow *row, char *s, size_t len) {
   E.dirty++;
 }
 
+void editorInsertNewline() {
+  if (E.cx == 0) {
+    editorInsertRow(E.cy, "", 0);
+  } else {
+    erow *row = &E.row[E.cy];
+    editorInsertRow(E.cy + 1, &row->chars[E.cx], row->size - E.cx);
+    row = &E.row[E.cy];
+    row->size = E.cx;
+    row->chars[row->size] = '\0';
+    editorUpdateRow(row);
+  }
+
+  E.cy++;
+  E.cx = 0;
+}
+
 void editorRowDelChar(erow *row, int at) {
   if (at < 0 || at >= row->size) {
     return;
@@ -247,7 +267,7 @@ void editorRowDelChar(erow *row, int at) {
 
 void editorInsertChar(int c) {
   if (E.cy == E.numrows) {
-    editorAppendRow("", 0);
+    editorInsertRow(E.numrows, "", 0);
   }
 
   editorRowInsertChar(&E.row[E.cy], E.cx, c);

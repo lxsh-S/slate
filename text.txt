@@ -1,1 +1,10 @@
-:asdasd
+:asdasdi
+
+
+
+so yea now we have enter keys working too
+
+ls
+clear
+:w
+

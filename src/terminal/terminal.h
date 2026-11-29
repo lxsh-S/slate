@@ -32,7 +32,7 @@ struct editorConfig {
   struct termios orig_termios;
 };
 
-void editorAppendRow(char *s, size_t len);
+void editorInsertRow(int at, char *s, size_t len);
 
 extern struct editorConfig E;
 
@@ -51,6 +51,8 @@ void editorRowInsertChar(erow *row, int at, int c);
 void editorInsertChar(int c);
 void editorRowDelChar(erow *row, int at);
 void editorDelChar();
+
+void editorInsertNewline();
 
 // represents an emty buf
 // acts as cunstructor for

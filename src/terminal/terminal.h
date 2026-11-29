@@ -13,6 +13,7 @@ typedef struct erow {
   int rsize;
   char *chars;
   char *render;
+  unsigned char *hl;
 } erow;
 
 struct editorConfig {
@@ -32,6 +33,11 @@ struct editorConfig {
   struct termios orig_termios;
 };
 
+enum editorHighlight {
+  HL_NORMAL = 0,
+  HL_NUMBER,
+};
+
 void editorInsertRow(int at, char *s, size_t len);
 
 extern struct editorConfig E;
@@ -40,6 +46,9 @@ struct abuf {
   char *b;
   int len;
 };
+
+void editorUpdateSyntax(erow *row);
+int editorSyntaxToColor(int hl);
 
 int editorRowCxToRx(erow *row, int cx);
 int editorRowRxToCx(erow *row, int rx);

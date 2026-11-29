@@ -57,6 +57,8 @@ void editorInsertChar(int c);
 
 #define SLATE_TAB_STOP 8
 
+#define SLATE_QUIT_TIMES 3
+
 void die(const char *s);
 
 void initEditor();

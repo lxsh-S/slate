@@ -16,7 +16,7 @@ enum editorKey {
 
 void editorProcessKeypress(void);
 
-char *editorPrompt(char *prompt);
+char *editorPrompt(char *prompt, void (*callback)(char *, int));
 
 int editorReadKey();
 

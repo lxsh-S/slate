@@ -4,9 +4,8 @@
 #include "../read_input/keyboard.h"
 #include "../terminal/terminal.h"
 
-void editorFind() {
-  char *query = editorPrompt("Search: %s (ESC to cancel)");
-  if (query == NULL) {
+void editorFindCallback(char *query, int key) {
+  if (key == 'r' || key == '\x1b') {
     return;
   }
 
@@ -22,6 +21,12 @@ void editorFind() {
       break;
     }
   }
+}
 
-  free(query);
+void editorFind() {
+  char *query = editorPrompt("Search: %s (ESC to cancel)", editorFindCallback);
+
+  if (query) {
+    free(query);
+  }
 }

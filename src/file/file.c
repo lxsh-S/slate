@@ -60,7 +60,7 @@ void editorOpen(char *filename) {
 
 void editorSave() {
   if (E.filename == NULL) {
-    E.filename = editorPrompt("Save as: %s or (ESC to cancel)");
+    E.filename = editorPrompt("Save as: %s or (ESC to cancel)", NULL);
 
     if (E.filename == NULL) {
       editorSetStatusMessage("Save aborted..");

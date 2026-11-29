@@ -207,7 +207,7 @@ void editorInsertRow(int at, char *s, size_t len) {
   E.row[at].rsize = 0;
   E.row[at].render = NULL;
 
-  editorUpdateRow(&E.row[E.numrows]);
+  editorUpdateRow(&E.row[at]);
 
   E.numrows++;
   E.dirty++;

@@ -1,4 +1,5 @@
 #include "output.h"
+#include "../file/file.h"
 #include "../read_input/keyboard.h"
 #include "../terminal/terminal.h"
 
@@ -112,7 +113,9 @@ void editorDrawStatusBar(struct abuf *ab) {
                      E.filename ? E.filename : "[No Name :(]", E.numrows,
                      E.dirty ? "(modified)" : "");
 
-  int rlen = snprintf(rstatus, sizeof(rstatus), "%d/%d", E.cy + 1, E.numrows);
+  int rlen =
+      snprintf(rstatus, sizeof(rstatus), "%s | %d/%d",
+               E.syntax ? E.syntax->filetype : "no ft", E.cy + 1, E.numrows);
 
   if (len > E.screencolumns) {
     len = E.screencolumns;

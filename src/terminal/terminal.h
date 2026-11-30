@@ -1,6 +1,8 @@
 #ifndef TERMINAL_H
 #define TERMINAL_H
 
+#include "../file/file.h"
+
 #include <stdio.h>
 #include <termios.h>
 #include <time.h>
@@ -29,6 +31,7 @@ struct editorConfig {
   char *filename;
   char statusmsg[80];
   time_t statusmsg_time;
+  struct editorSyntax *syntax;
 
   struct termios orig_termios;
 };
@@ -50,6 +53,7 @@ struct abuf {
 
 void editorUpdateSyntax(erow *row);
 int editorSyntaxToColor(int hl);
+void editorSelectSyntaxHighlight(void);
 
 int editorRowCxToRx(erow *row, int cx);
 int editorRowRxToCx(erow *row, int rx);

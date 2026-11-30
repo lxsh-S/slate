@@ -1,8 +1,19 @@
 #ifndef FILE_H
 #define FILE_H
 
-void editorOpen(char *filename);
+#define HL_HIGHLIGHT_NUMBERS (1 << 0)
 
+struct editorSyntax {
+  char *filetype;
+  char **filematch;
+  int flags;
+};
+
+#define HLDB_ENTRIES (sizeof(HLDB) / sizeof(HLDB[0]))
+
+extern struct editorSyntax HLDB[1];
+
+void editorOpen(char *filename);
 void editorSave();
 
 #endif // !FILE_H

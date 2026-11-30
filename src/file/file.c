@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 
+#include "file.h"
 #include "../output/output.h"
 #include "../read_input/keyboard.h"
 #include "../terminal/terminal.h"
@@ -38,6 +39,8 @@ void editorOpen(char *filename) {
   free(E.filename);
   E.filename = strdup(filename);
 
+  editorSelectSyntaxHighlight();
+
   FILE *fp = fopen(filename, "r");
 
   if (!fp)
@@ -66,6 +69,8 @@ void editorSave() {
       editorSetStatusMessage("Save aborted..");
       return;
     }
+
+    editorSelectSyntaxHighlight();
   }
 
   int len;
@@ -97,3 +102,15 @@ void editorSave() {
   free(buf);
   editorSetStatusMessage("Cant save! I/O error: %s", strerror(errno));
 }
+// dont want a new file for everything so,
+// FILETYPE
+
+char *C_HL_extensions[] = {".c", ".h", ".cpp", ".zig", NULL};
+
+struct editorSyntax HLDB[] = {
+    {
+        "c",
+        C_HL_extensions,
+        HL_HIGHLIGHT_NUMBERS,
+    },
+};

@@ -38,6 +38,7 @@ struct editorConfig {
 
 enum editorHighlight {
   HL_NORMAL = 0,
+  HL_STRING,
   HL_NUMBER,
   HL_MATCH,
 };

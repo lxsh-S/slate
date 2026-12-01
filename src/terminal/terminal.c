@@ -92,7 +92,7 @@ void editorUpdateSyntax(erow *row) {
         if (!strncmp(&row->render[i], keywords[j], klen) &&
             is_separator(row->render[i + klen])) {
 
-          memset(&row->render[i], kw2 ? HL_KEYWORD2 : HL_KEYWORD1, klen);
+          memset(&row->hl[i], kw2 ? HL_KEYWORD2 : HL_KEYWORD1, klen);
           i += klen;
           break;
         }

@@ -13,20 +13,20 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-char *editorRowsToString(int *buflen) {
+char *editorRowsToString(Editor *ed, int *buflen) {
   int totlen = 0;
   int j;
 
-  for (j = 0; j < E.numrows; j++) {
-    totlen += E.row[j].size + 1;
+  for (j = 0; j < ed->numrows; j++) {
+    totlen += ed->row[j].size + 1;
   }
   *buflen = totlen;
 
   char *buf = malloc(totlen);
   char *p = buf;
-  for (j = 0; j < E.numrows; j++) {
-    memcpy(p, E.row[j].chars, E.row[j].size);
-    p += E.row[j].size;
+  for (j = 0; j < ed->numrows; j++) {
+    memcpy(p, ed->row[j].chars, ed->row[j].size);
+    p += ed->row[j].size;
     *p = '\n';
     p++;
   }
@@ -34,12 +34,12 @@ char *editorRowsToString(int *buflen) {
   return buf;
 }
 
-void editorOpen(char *filename) {
+void editorOpen(Editor *ed, char *filename) {
 
-  free(E.filename);
-  E.filename = strdup(filename);
+  free(ed->filename);
+  ed->filename = strdup(filename);
 
-  editorSelectSyntaxHighlight();
+  editorSelectSyntaxHighlight(ed);
 
   FILE *fp = fopen(filename, "r");
 
@@ -53,30 +53,30 @@ void editorOpen(char *filename) {
     while (linelen > 0 &&
            (line[linelen - 1] == '\n' || line[linelen - 1] == '\r'))
       linelen--;
-    editorInsertRow(E.numrows, line, linelen);
+    editorInsertRow(ed, ed->numrows, line, linelen);
   }
 
   free(line);
   fclose(fp);
-  E.dirty = 0;
+  ed->dirty = 0;
 }
 
-void editorSave() {
-  if (E.filename == NULL) {
-    E.filename = editorPrompt("Save as: %s or (ESC to cancel)", NULL);
+void editorSave(Editor *ed) {
+  if (ed->filename == NULL) {
+    ed->filename = editorPrompt("Save as: %s or (ESC to cancel)", NULL);
 
-    if (E.filename == NULL) {
-      editorSetStatusMessage("Save aborted..");
+    if (ed->filename == NULL) {
+      editorSetStatusMessage(ed, "Save aborted..");
       return;
     }
 
-    editorSelectSyntaxHighlight();
+    editorSelectSyntaxHighlight(ed);
   }
 
   int len;
-  char *buf = editorRowsToString(&len);
+  char *buf = editorRowsToString(ed, &len);
 
-  int fd = open(E.filename, O_RDWR | O_CREAT, 0644);
+  int fd = open(ed->filename, O_RDWR | O_CREAT, 0644);
   if (fd != -1) {
     if (ftruncate(fd, len) != -1) {
       int written = 0;
@@ -90,8 +90,8 @@ void editorSave() {
       if (written == len) {
         close(fd);
         free(buf);
-        E.dirty = 0;
-        editorSetStatusMessage("%d bytes written to disk", len);
+        ed->dirty = 0;
+        editorSetStatusMessage(ed, "%d bytes written to disk", len);
         return;
       }
     }
@@ -100,7 +100,7 @@ void editorSave() {
   }
 
   free(buf);
-  editorSetStatusMessage("Cant save! I/O error: %s", strerror(errno));
+  editorSetStatusMessage(ed, "Cant save! I/O error: %s", strerror(errno));
 }
 // dont want a new file for everything so,
 // FILETYPE

@@ -18,7 +18,9 @@ struct editorSyntax {
 
 extern struct editorSyntax HLDB[1];
 
-void editorOpen(char *filename);
-void editorSave();
+#include "../terminal/terminal.h"
+
+void editorOpen(Editor *ed, char *filename);
+void editorSave(Editor *ed);
 
 #endif // !FILE_H

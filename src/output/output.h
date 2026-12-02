@@ -1,10 +1,8 @@
 #ifndef OUTPUT_H
 #define OUTPUT_H
-
-void editorRefreshScreen();
-
+#include "../terminal/terminal.h"
 // prototypes
-void editorSetStatusMessage(const char *fmt, ...);
-void editorRefreshScreen();
+void editorSetStatusMessage(Editor *ed, const char *fmt, ...);
+void editorRefreshScreen(Editor *ed);
 
 #endif // !OUTPUT_H

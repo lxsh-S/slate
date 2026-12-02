@@ -1,5 +1,4 @@
 #include "output.h"
-#include "../file/file.h"
 #include "../read_input/keyboard.h"
 #include "../terminal/terminal.h"
 
@@ -12,46 +11,45 @@
 // VERSION
 #define SLATE_VERSION "0.0.1<alpha>"
 
-void editorScroll() {
+void editorScroll(Editor *ed) {
+  ed->rx = 0;
 
-  E.rx = 0;
-
-  if (E.cy < E.numrows) {
-    E.rx = editorRowCxToRx(&E.row[E.cy], E.cx);
+  if (ed->cy < ed->numrows) {
+    ed->rx = editorRowCxToRx(&ed->row[ed->cy], ed->cx);
   }
 
-  if (E.cy < E.rowoff) {
-    E.rowoff = E.cy;
+  if (ed->cy < ed->rowoff) {
+    ed->rowoff = ed->cy;
   }
-  if (E.cy >= E.rowoff + E.screenrows) {
-    E.rowoff = E.cy - E.screenrows + 1;
+  if (ed->cy >= ed->rowoff + ed->screenrows) {
+    ed->rowoff = ed->cy - ed->screenrows + 1;
   }
 
-  if (E.rx < E.coloff) {
-    E.coloff = E.rx;
+  if (ed->rx < ed->coloff) {
+    ed->coloff = ed->rx;
   }
-  if (E.rx >= E.coloff + E.screencolumns) {
-    E.coloff = E.rx - E.screencolumns + 1;
+  if (ed->rx >= ed->coloff + ed->screencolumns) {
+    ed->coloff = ed->rx - ed->screencolumns + 1;
   }
 }
 
 // like the base nvim well aslo draw `~` to the screen
-void editorDrawRows(struct abuf *ab) {
+void editorDrawRows(Editor *ed, struct abuf *ab) {
   int y;
 
-  for (y = 0; y < E.screenrows; y++) {
+  for (y = 0; y < ed->screenrows; y++) {
 
-    int filerow = y + E.rowoff;
+    int filerow = y + ed->rowoff;
 
-    if (filerow >= E.numrows) {
-      if (E.numrows == 0 && y == E.screenrows / 3) {
+    if (filerow >= ed->numrows) {
+      if (ed->numrows == 0 && y == ed->screenrows / 3) {
         char welcome[80];
         int welcomelen = snprintf(welcome, sizeof(welcome),
                                   "Slate editor -- version %s", SLATE_VERSION);
-        if (welcomelen > E.screencolumns)
-          welcomelen = E.screencolumns;
+        if (welcomelen > ed->screencolumns)
+          welcomelen = ed->screencolumns;
 
-        int padding = (E.screencolumns - welcomelen) / 2;
+        int padding = (ed->screencolumns - welcomelen) / 2;
         if (padding) {
           abAppend(ab, "~", 1);
           padding--;
@@ -64,16 +62,16 @@ void editorDrawRows(struct abuf *ab) {
         abAppend(ab, "~", 1);
       }
     } else {
-      int len = E.row[filerow].rsize - E.coloff;
+      int len = ed->row[filerow].rsize - ed->coloff;
       if (len < 0)
         len = 0;
 
-      if (len > E.screencolumns) {
-        len = E.screencolumns;
+      if (len > ed->screencolumns) {
+        len = ed->screencolumns;
       }
 
-      char *c = &E.row[filerow].render[E.coloff];
-      unsigned char *hl = &E.row[filerow].hl[E.coloff];
+      char *c = &ed->row[filerow].render[ed->coloff];
+      unsigned char *hl = &ed->row[filerow].hl[ed->coloff];
       int current_color = -1;
       int j;
 
@@ -118,28 +116,28 @@ void editorDrawRows(struct abuf *ab) {
   }
 }
 
-void editorDrawStatusBar(struct abuf *ab) {
+void editorDrawStatusBar(Editor *ed, struct abuf *ab) {
   abAppend(ab, "\x1b[7m", 4);
 
   char status[80];
   char rstatus[80];
 
   int len = snprintf(status, sizeof(status), "%20s - %d lines %s",
-                     E.filename ? E.filename : "[No Name :(]", E.numrows,
-                     E.dirty ? "(modified)" : "");
+                     ed->filename ? ed->filename : "[No Name :(]", ed->numrows,
+                     ed->dirty ? "(modified)" : "");
 
-  int rlen =
-      snprintf(rstatus, sizeof(rstatus), "%s | %d/%d",
-               E.syntax ? E.syntax->filetype : "no ft", E.cy + 1, E.numrows);
+  int rlen = snprintf(rstatus, sizeof(rstatus), "%s | %d/%d",
+                      ed->syntax ? ed->syntax->filetype : "no ft", ed->cy + 1,
+                      ed->numrows);
 
-  if (len > E.screencolumns) {
-    len = E.screencolumns;
+  if (len > ed->screencolumns) {
+    len = ed->screencolumns;
   }
 
   abAppend(ab, status, len);
 
-  while (len < E.screencolumns) {
-    if (E.screencolumns - len == rlen) {
+  while (len < ed->screencolumns) {
+    if (ed->screencolumns - len == rlen) {
       abAppend(ab, rstatus, rlen);
       break;
     } else {
@@ -151,39 +149,38 @@ void editorDrawStatusBar(struct abuf *ab) {
   abAppend(ab, "\r\n", 2);
 }
 
-void editorDrawMessageBar(struct abuf *ab) {
+void editorDrawMessageBar(Editor *ed, struct abuf *ab) {
   abAppend(ab, "\x1b[K", 3);
 
-  int msglen = strlen(E.statusmsg);
+  int msglen = strlen(ed->statusmsg);
 
-  if (msglen > E.screencolumns) {
-    msglen = E.screencolumns;
+  if (msglen > ed->screencolumns) {
+    msglen = ed->screencolumns;
   }
 
-  if (msglen && time(NULL) - E.statusmsg_time < 5) {
-    abAppend(ab, E.statusmsg, msglen);
+  if (msglen && time(NULL) - ed->statusmsg_time < 5) {
+    abAppend(ab, ed->statusmsg, msglen);
   }
 }
 
 // as we have named it'll
 // refresh the screen and
 // lets clear the screen
-void editorRefreshScreen() {
-
-  editorScroll();
+void editorRefreshScreen(Editor *ed) {
+  editorScroll(ed);
 
   struct abuf ab = ABUF_INIT;
 
   abAppend(&ab, "\x1b[?25l", 6);
   abAppend(&ab, "\x1b[H", 3);
 
-  editorDrawRows(&ab);
-  editorDrawStatusBar(&ab);
-  editorDrawMessageBar(&ab);
+  editorDrawRows(ed, &ab);
+  editorDrawStatusBar(ed, &ab);
+  editorDrawMessageBar(ed, &ab);
 
   char buf[32];
-  snprintf(buf, sizeof(buf), "\x1b[%d;%dH", (E.cy - E.rowoff) + 1,
-           (E.rx - E.coloff) + 1);
+  snprintf(buf, sizeof(buf), "\x1b[%d;%dH", (ed->cy - ed->rowoff) + 1,
+           (ed->rx - ed->coloff) + 1);
   abAppend(&ab, buf, strlen(buf));
 
   abAppend(&ab, "\x1b[?25h", 6);
@@ -196,10 +193,10 @@ void editorRefreshScreen() {
 }
 
 // status bar msg
-void editorSetStatusMessage(const char *fmt, ...) {
+void editorSetStatusMessage(Editor *ed, const char *fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
-  vsnprintf(E.statusmsg, sizeof(E.statusmsg), fmt, ap);
+  vsnprintf(ed->statusmsg, sizeof(ed->statusmsg), fmt, ap);
   va_end(ap);
-  E.statusmsg_time = time(NULL);
+  ed->statusmsg_time = time(NULL);
 }

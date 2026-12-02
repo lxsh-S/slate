@@ -13,10 +13,13 @@ enum editorKey {
   END_KEY,
   DEL_KEY,
 };
+#include "../editor_types.h"
+#include "../terminal/terminal.h"
 
-void editorProcessKeypress(void);
+void editorProcessKeypress(Editor *ed);
 
-char *editorPrompt(char *prompt, void (*callback)(char *, int));
+char *editorPrompt(Editor *ed, char *prompt,
+                   void (*callback)(Editor *, char *, int));
 
 int editorReadKey();
 

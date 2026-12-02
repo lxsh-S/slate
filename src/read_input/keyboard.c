@@ -85,7 +85,8 @@ int editorReadKey() {
   }
 }
 
-char *editorPrompt(char *prompt, void (*callback)(char *, int)) {
+char *editorPrompt(Editor *ed, char *prompt,
+                   void (*callback)(Editor *, char *, int)) {
   size_t bufsize = 128;
   char *buf = malloc(bufsize);
 
@@ -93,8 +94,8 @@ char *editorPrompt(char *prompt, void (*callback)(char *, int)) {
   buf[0] = '\0';
 
   while (1) {
-    editorSetStatusMessage(prompt, buf);
-    editorRefreshScreen();
+    editorSetStatusMessage(ed, prompt, buf);
+    editorRefreshScreen(ed);
 
     int c = editorReadKey();
 
@@ -102,7 +103,7 @@ char *editorPrompt(char *prompt, void (*callback)(char *, int)) {
       if (buflen != 0)
         buf[--buflen] = '\0';
     } else if (c == '\x1b') {
-      editorSetStatusMessage("");
+      editorSetStatusMessage(ed, "");
       if (callback) {
         callback(buf, c);
       }
@@ -110,7 +111,7 @@ char *editorPrompt(char *prompt, void (*callback)(char *, int)) {
       return NULL;
     } else if (c == '\r') {
       if (buflen != 0) {
-        editorSetStatusMessage("");
+        editorSetStatusMessage(ed, "");
         if (callback) {
           callback(buf, c);
         }
@@ -131,49 +132,49 @@ char *editorPrompt(char *prompt, void (*callback)(char *, int)) {
   }
 }
 
-void editorMoveCursor(int key) {
+void editorMoveCursor(Editor *ed, int key) {
 
-  erow *row = (E.cy >= E.numrows) ? NULL : &E.row[E.cy];
+  erow *row = (ed->cy >= ed->numrows) ? NULL : &ed->row[ed->cy];
 
   switch (key) {
   case ARROW_LEFT:
-    if (E.cx > 0) {
-      E.cx--;
-    } else if (E.cy > 0) {
-      E.cy--;
-      E.cx = E.row[E.cy].size;
+    if (ed->cx > 0) {
+      ed->cx--;
+    } else if (ed->cy > 0) {
+      ed->cy--;
+      ed->cx = ed->row[ed->cy].size;
     }
     break;
   case ARROW_RIGHT:
     // horizonal scrolling
     // but limited
-    if (row && E.cx < row->size) {
-      E.cx++;
-    } else if (row && E.cx == row->size) {
-      E.cy++;
-      E.cx = 0;
+    if (row && ed->cx < row->size) {
+      ed->cx++;
+    } else if (row && ed->cx == row->size) {
+      ed->cy++;
+      ed->cx = 0;
     }
 
     // breal for compiler warnings
     break;
   case ARROW_UP:
-    if (E.cy > 0)
-      E.cy--;
+    if (ed->cy > 0)
+      ed->cy--;
     break;
   case ARROW_DOWN:
-    if (E.cy < E.numrows)
-      E.cy++;
+    if (ed->cy < ed->numrows)
+      ed->cy++;
     break;
   }
 
-  row = (E.cy >= E.numrows) ? NULL : &E.row[E.cy];
+  row = (ed->cy >= ed->numrows) ? NULL : &ed->row[ed->cy];
   int rowlen = row ? row->size : 0;
-  if (E.cx > rowlen) {
-    E.cx = rowlen;
+  if (ed->cx > rowlen) {
+    ed->cx = rowlen;
   }
 }
 
-void editorProcessKeypress() {
+void editorProcessKeypress(Editor *ed) {
 
   static int quit_times = SLATE_QUIT_TIMES;
 
@@ -182,13 +183,14 @@ void editorProcessKeypress() {
   switch (c) {
 
   case '\r':
-    editorInsertNewline();
+    editorInsertNewline(ed);
     break;
 
   case CTRL_KEY('q'):
 
-    if (E.dirty && quit_times > 0) {
-      editorSetStatusMessage("WARNING!!! File has unsaved changes. "
+    if (ed->dirty && quit_times > 0) {
+      editorSetStatusMessage(ed,
+                             "WARNING!!! File has unsaved changes. "
                              "Press Ctrl-Q %d more times to quit.",
                              quit_times);
 
@@ -202,16 +204,16 @@ void editorProcessKeypress() {
     break;
 
   case CTRL_KEY('s'):
-    editorSave();
+    editorSave(ed);
     break;
 
   case HOME_KEY:
-    E.cx = 0;
+    ed->cx = 0;
     break;
 
   case END_KEY:
-    if (E.cy < E.numrows)
-      E.cx = E.row[E.cy].size;
+    if (ed->cy < ed->numrows)
+      ed->cx = ed->row[ed->cy].size;
     break;
 
   case CTRL_KEY('f'):
@@ -222,33 +224,33 @@ void editorProcessKeypress() {
   case CTRL_KEY('h'):
   case DEL_KEY:
     if (c == DEL_KEY) {
-      editorMoveCursor(ARROW_RIGHT);
+      editorMoveCursor(ed, ARROW_RIGHT);
     }
-    editorDelChar();
+    editorDelChar(ed);
     break;
 
   case PAGE_UP:
   case PAGE_DOWN: {
     if (c == PAGE_UP) {
-      E.cy = E.rowoff;
+      ed->cy = ed->rowoff;
 
     } else if (c == PAGE_DOWN) {
 
-      E.cy = E.rowoff + E.screenrows - 1;
+      ed->cy = ed->rowoff + ed->screenrows - 1;
 
-      if (E.cy > E.numrows)
-        E.cy = E.numrows;
+      if (ed->cy > ed->numrows)
+        ed->cy = ed->numrows;
     }
-    int times = E.screenrows;
+    int times = ed->screenrows;
     while (times--)
-      editorMoveCursor(c == PAGE_UP ? ARROW_UP : ARROW_DOWN);
+      editorMoveCursor(ed, c == PAGE_UP ? ARROW_UP : ARROW_DOWN);
   } break;
 
   case ARROW_UP:
   case ARROW_DOWN:
   case ARROW_LEFT:
   case ARROW_RIGHT:
-    editorMoveCursor(c);
+    editorMoveCursor(ed, c);
     break;
 
   case CTRL_KEY('l'):
@@ -256,7 +258,7 @@ void editorProcessKeypress() {
     break;
 
   default:
-    editorInsertChar(c);
+    editorInsertChar(ed, c);
     break;
   }
 

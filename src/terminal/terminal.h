@@ -1,8 +1,6 @@
 #ifndef TERMINAL_H
 #define TERMINAL_H
-
-#include "../file/file.h"
-
+#include "../editor_types.h"
 #include <stdio.h>
 #include <termios.h>
 #include <time.h>
@@ -20,7 +18,7 @@ typedef struct erow {
   int hl_open_comment;
 } erow;
 
-typedef struct Editor {
+struct Editor {
   int cx, cy;
   int rx;
   int rowoff;
@@ -36,7 +34,7 @@ typedef struct Editor {
   struct editorSyntax *syntax;
 
   struct termios orig_termios;
-} Editor;
+};
 
 enum editorHighlight {
   HL_NORMAL = 0,
@@ -48,6 +46,8 @@ enum editorHighlight {
   HL_NUMBER,
   HL_MATCH,
 };
+
+#include "../file/file.h"
 
 void editorInsertRow(Editor *ed, int at, char *s, size_t len);
 

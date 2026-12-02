@@ -20,7 +20,7 @@ typedef struct erow {
   int hl_open_comment;
 } erow;
 
-struct editorConfig {
+typedef struct Editor {
   int cx, cy;
   int rx;
   int rowoff;
@@ -36,7 +36,7 @@ struct editorConfig {
   struct editorSyntax *syntax;
 
   struct termios orig_termios;
-};
+} Editor;
 
 enum editorHighlight {
   HL_NORMAL = 0,
@@ -49,16 +49,14 @@ enum editorHighlight {
   HL_MATCH,
 };
 
-void editorInsertRow(int at, char *s, size_t len);
-
-extern struct editorConfig E;
+void editorInsertRow(Editor *ed, int at, char *s, size_t len);
 
 struct abuf {
   char *b;
   int len;
 };
 
-void editorUpdateSyntax(erow *row);
+void editorUpdateSyntax(Editor *ed, erow *row);
 int editorSyntaxToColor(int hl);
 void editorSelectSyntaxHighlight(void);
 
@@ -69,12 +67,12 @@ void abAppend(struct abuf *ab, const char *s, int len);
 
 void abFree(struct abuf *ab);
 
-void editorRowInsertChar(erow *row, int at, int c);
-void editorInsertChar(int c);
-void editorRowDelChar(erow *row, int at);
+void editorRowInsertChar(Editor *ed, erow *row, int at, int c);
+void editorInsertChar(Editor *ed, int c);
+void editorRowDelChar(Editor *ed, erow *row, int at);
 void editorDelChar();
 
-void editorInsertNewline();
+void editorInsertNewline(Editor *ed);
 
 // represents an emty buf
 // acts as cunstructor for

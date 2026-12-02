@@ -58,7 +58,7 @@ struct abuf {
 
 void editorUpdateSyntax(Editor *ed, erow *row);
 int editorSyntaxToColor(int hl);
-void editorSelectSyntaxHighlight(void);
+void editorSelectSyntaxHighlight(Editor *ed);
 
 int editorRowCxToRx(erow *row, int cx);
 int editorRowRxToCx(erow *row, int rx);
@@ -70,7 +70,7 @@ void abFree(struct abuf *ab);
 void editorRowInsertChar(Editor *ed, erow *row, int at, int c);
 void editorInsertChar(Editor *ed, int c);
 void editorRowDelChar(Editor *ed, erow *row, int at);
-void editorDelChar();
+void editorDelChar(Editor *ed);
 
 void editorInsertNewline(Editor *ed);
 
@@ -85,10 +85,10 @@ void editorInsertNewline(Editor *ed);
 
 void die(const char *s);
 
-void initEditor();
+void initEditor(Editor *ed);
 
-void disableRawMode();
+void disableRawMode(void);
 
-void enableRawMode();
+void enableRawMode(Editor *ed);
 
 #endif // !TERMINAL_H

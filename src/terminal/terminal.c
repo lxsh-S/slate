@@ -26,11 +26,11 @@ void editorUpdateSyntax(Editor *ed, erow *row) {
     return;
   }
 
-  char **keywords = E.syntax->keywords;
+  char **keywords = ed->syntax->keywords;
 
-  char *scs = E.syntax->singleline_comment_start;
-  char *mcs = E.syntax->multiline_comment_start;
-  char *mce = E.syntax->multiline_comment_end;
+  char *scs = ed->syntax->singleline_comment_start;
+  char *mcs = ed->syntax->multiline_comment_start;
+  char *mce = ed->syntax->multiline_comment_end;
 
   int scs_len = scs ? strlen(scs) : 0;
   int mcs_len = mcs ? strlen(mcs) : 0;
@@ -38,7 +38,7 @@ void editorUpdateSyntax(Editor *ed, erow *row) {
 
   int prev_sep = 1;
   int in_string = 0;
-  int in_comment = (row->idx > 0 && E.row[row->idx - 1].hl_open_comment);
+  int in_comment = (row->idx > 0 && ed->row[row->idx - 1].hl_open_comment);
 
   int i = 0;
   while (i < row->rsize) {
@@ -74,7 +74,7 @@ void editorUpdateSyntax(Editor *ed, erow *row) {
       }
     }
 
-    if (E.syntax->flags & HL_HIGHLIGHT_STRINGS) {
+    if (ed->syntax->flags & HL_HIGHLIGHT_STRINGS) {
       if (in_string) {
         row->hl[i] = HL_STRING;
 
@@ -98,7 +98,7 @@ void editorUpdateSyntax(Editor *ed, erow *row) {
       }
     }
 
-    if (E.syntax->flags & HL_HIGHLIGHT_NUMBERS) {
+    if (ed->syntax->flags & HL_HIGHLIGHT_NUMBERS) {
       if ((isdigit(c) && (prev_sep || prev_hl == HL_NUMBER)) ||
           (c == '.' && prev_hl == HL_NUMBER)) {
         row->hl[i] = HL_NUMBER;
@@ -140,8 +140,8 @@ void editorUpdateSyntax(Editor *ed, erow *row) {
   int changed = (row->hl_open_comment != in_comment);
   row->hl_open_comment = in_comment;
 
-  if (changed && row->idx + 1 < E.numrows) {
-    editorUpdateSyntax(&E.row[row->idx + 1]);
+  if (changed && row->idx + 1 < ed->numrows) {
+    editorUpdateSyntax(ed, &ed->row[row->idx + 1]);
   }
 }
 
@@ -234,18 +234,20 @@ void die(const char *s) {
   exit(1);
 }
 
-void disableRawMode() {
-  if (tcsetattr(STDIN_FILENO, TCSAFLUSH, &E.orig_termios) == -1)
+void disableRawMode(void) {
+  if (tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios) == -1)
     die("tcsetattr");
 }
 
-void enableRawMode() {
-  if (tcgetattr(STDIN_FILENO, &E.orig_termios) == -1)
+void cleanup(void) { disableRawMode(); }
+
+void enableRawMode(Editor *ed) {
+  if (tcgetattr(STDIN_FILENO, &ed->orig_termios) == -1)
     die("tcgetattr");
 
-  atexit(disableRawMode);
+  atexit(cleanup);
 
-  struct termios raw = E.orig_termios;
+  struct termios raw = ed->orig_termios;
 
   raw.c_iflag &= ~(ICRNL | IXON | ISTRIP | BRKINT | INPCK);
 
@@ -425,7 +427,7 @@ void editorRowDelChar(Editor *ed, erow *row, int at) {
     return;
   }
 
-  memmove(&row->chars[atEditor * ], &row->chars[at + 1], row->size - at);
+  memmove(&row->chars[at], &row->chars[at + 1], row->size - at);
 
   row->size--;
   editorUpdateRow(ed, row);
@@ -453,35 +455,35 @@ void editorDelChar(Editor *ed) {
   erow *row = &ed->row[ed->cy];
 
   if (ed->cx > 0) {
-    editorRowDelChar(row, ed->cx - 1);
+    editorRowDelChar(ed, row, ed->cx - 1);
     ed->cx--;
   } else {
-    E.cx = E.row[E.cy - 1].size;
-    editorRowAppendString(&E.row[E.cy - 1], row->chars, row->size);
+    ed->cx = ed->row[ed->cy - 1].size;
+    editorRowAppendString(ed, &ed->row[ed->cy - 1], row->chars, row->size);
 
-    editorDelRow(E.cy);
-    E.cy--;
+    editorDelRow(ed, ed->cy);
+    ed->cy--;
   }
 }
 
-void initEditor() {
-  E.cx = 0;
-  E.cy = 0;
-  E.rx = 0;
-  E.rowoff = 0;
-  E.coloff = 0;
-  E.numrows = 0;
-  E.row = NULL;
-  E.dirty = 0;
-  E.filename = NULL;
-  E.statusmsg[0] = '\0';
-  E.statusmsg_time = 0;
-  E.syntax = NULL;
+void initEditor(Editor *ed) {
+  ed->cx = 0;
+  ed->cy = 0;
+  ed->rx = 0;
+  ed->rowoff = 0;
+  ed->coloff = 0;
+  ed->numrows = 0;
+  ed->row = NULL;
+  ed->dirty = 0;
+  ed->filename = NULL;
+  ed->statusmsg[0] = '\0';
+  ed->statusmsg_time = 0;
+  ed->syntax = NULL;
 
-  if (getWindowSize(&E.screenrows, &E.screencolumns) == -1)
+  if (getWindowSize(&ed->screenrows, &ed->screencolumns) == -1)
     die("getWindowSize");
 
-  E.screenrows -= 2;
+  ed->screenrows -= 2;
 }
 
 int editorSyntaxToColor(int hl) {
@@ -510,14 +512,14 @@ int editorSyntaxToColor(int hl) {
   }
 }
 
-void editorSelectSyntaxHighlight(void) {
-  E.syntax = NULL;
+void editorSelectSyntaxHighlight(Editor *ed) {
+  ed->syntax = NULL;
 
-  if (E.filename == NULL) {
+  if (ed->filename == NULL) {
     return;
   }
 
-  char *ext = strrchr(E.filename, '.');
+  char *ext = strrchr(ed->filename, '.');
 
   for (unsigned int j = 0; j < HLDB_ENTRIES; j++) {
     struct editorSyntax *s = &HLDB[j];
@@ -527,12 +529,12 @@ void editorSelectSyntaxHighlight(void) {
       int is_ext = (s->filematch[i][0] == '.');
 
       if ((is_ext && ext && !strcmp(ext, s->filematch[i])) ||
-          (!is_ext && strstr(E.filename, s->filematch[i]))) {
-        E.syntax = s;
+          (!is_ext && strstr(ed->filename, s->filematch[i]))) {
+        ed->syntax = s;
 
         int filerow;
-        for (filerow = 0; filerow < E.numrows; filerow++) {
-          editorUpdateSyntax(&E.row[filerow]);
+        for (filerow = 0; filerow < ed->numrows; filerow++) {
+          editorUpdateSyntax(ed, &ed->row[filerow]);
         }
         return;
       }

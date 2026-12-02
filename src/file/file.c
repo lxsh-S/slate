@@ -63,7 +63,7 @@ void editorOpen(Editor *ed, char *filename) {
 
 void editorSave(Editor *ed) {
   if (ed->filename == NULL) {
-    ed->filename = editorPrompt("Save as: %s or (ESC to cancel)", NULL);
+    ed->filename = editorPrompt(ed, "Save as: %s or (ESC to cancel)", NULL);
 
     if (ed->filename == NULL) {
       editorSetStatusMessage(ed, "Save aborted..");

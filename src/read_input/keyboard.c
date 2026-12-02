@@ -105,7 +105,7 @@ char *editorPrompt(Editor *ed, char *prompt,
     } else if (c == '\x1b') {
       editorSetStatusMessage(ed, "");
       if (callback) {
-        callback(buf, c);
+        callback(ed, buf, c);
       }
       free(buf);
       return NULL;
@@ -113,7 +113,7 @@ char *editorPrompt(Editor *ed, char *prompt,
       if (buflen != 0) {
         editorSetStatusMessage(ed, "");
         if (callback) {
-          callback(buf, c);
+          callback(ed, buf, c);
         }
         return buf;
       }
@@ -127,7 +127,7 @@ char *editorPrompt(Editor *ed, char *prompt,
     }
 
     if (callback) {
-      callback(buf, c);
+      callback(ed, buf, c);
     }
   }
 }

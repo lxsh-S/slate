@@ -18,7 +18,7 @@ void editorFindCallback(Editor *ed, char *query, int key) {
     saved_hl = NULL;
   }
 
-  if (key == 'r' || key == '\x1b') {
+  if (key == '\r' || key == '\x1b') {
     last_match = -1;
     direction = 1;
     return;

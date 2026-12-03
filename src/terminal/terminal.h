@@ -89,6 +89,6 @@ void initEditor(Editor *ed);
 
 void disableRawMode(void);
 
-void enableRawMode(Editor *ed);
+void enableRawMode(void);
 
 #endif // !TERMINAL_H

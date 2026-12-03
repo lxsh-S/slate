@@ -1,3 +1,4 @@
+
 #include "terminal.h"
 #include "../file/file.h"
 #include "../read_input/keyboard.h"
@@ -241,13 +242,13 @@ void disableRawMode(void) {
 
 void cleanup(void) { disableRawMode(); }
 
-void enableRawMode(Editor *ed) {
-  if (tcgetattr(STDIN_FILENO, &ed->orig_termios) == -1)
+void enableRawMode(void) {
+  if (tcgetattr(STDIN_FILENO, &orig_termios) == -1)
     die("tcgetattr");
 
   atexit(cleanup);
 
-  struct termios raw = ed->orig_termios;
+  struct termios raw = orig_termios;
 
   raw.c_iflag &= ~(ICRNL | IXON | ISTRIP | BRKINT | INPCK);
 

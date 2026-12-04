@@ -39,7 +39,13 @@ void editorUpdateSyntax(Editor *ed, erow *row) {
 
   int prev_sep = 1;
   int in_string = 0;
-  int in_comment = (row->idx > 0 && ed->row[row->idx - 1].hl_open_comment);
+  int in_comment = 0;
+
+  if (row->idx > 0) {
+    erow *prev = buf_row(ed->buf, row->idx - 1);
+
+    in_comment = prev && prev->hl_open_comment;
+  }
 
   int i = 0;
   while (i < row->rsize) {
@@ -141,8 +147,8 @@ void editorUpdateSyntax(Editor *ed, erow *row) {
   int changed = (row->hl_open_comment != in_comment);
   row->hl_open_comment = in_comment;
 
-  if (changed && row->idx + 1 < ed->numrows) {
-    editorUpdateSyntax(ed, &ed->row[row->idx + 1]);
+  if (changed && row->idx + 1 < buf_line_count(ed->buf)) {
+    editorUpdateSyntax(ed, buf_row(ed->buf, row->idx + 1));
   }
 }
 
@@ -325,127 +331,31 @@ void editorUpdateRow(Editor *ed, erow *row) {
   editorUpdateSyntax(ed, row);
 }
 
-void editorInsertRow(Editor *ed, int at, char *s, size_t len) {
-
-  if (at < 0 || at > ed->numrows) {
-    return;
-  }
-
-  ed->row = realloc(ed->row, sizeof(erow) * (ed->numrows + 1));
-
-  memmove(&ed->row[at + 1], &ed->row[at], sizeof(erow) * (ed->numrows - at));
-
-  for (int j = at + 1; j <= ed->numrows; j++) {
-    ed->row[j].idx++;
-  }
-
-  ed->row[at].idx = at;
-
-  ed->row[at].size = len;
-  ed->row[at].chars = malloc(len + 1);
-  if (ed->row[at].chars == NULL)
-    die("malloc");
-  memcpy(ed->row[at].chars, s, len);
-  ed->row[at].chars[len] = '\0';
-
-  ed->row[at].rsize = 0;
-  ed->row[at].render = NULL;
-  ed->row[at].hl = NULL;
-
-  ed->row[at].hl_open_comment = 0;
-
-  editorUpdateRow(ed, &ed->row[at]);
-
-  ed->numrows++;
-  ed->dirty++;
-}
-
-void editorFreeRow(erow *row) {
-  free(row->render);
-  free(row->chars);
-  free(row->hl);
-}
-
-void editorDelRow(Editor *ed, int at) {
-  if (at < 0 || at >= ed->numrows) {
-    return;
-  }
-
-  editorFreeRow(&ed->row[at]);
-  memmove(&ed->row[at], &ed->row[at + 1],
-          sizeof(erow) * (ed->numrows - at - 1));
-
-  for (int j = at; j < ed->numrows - 1; j++) {
-    ed->row[j].idx--;
-  }
-
-  ed->numrows--;
-  ed->dirty++;
-}
-
-void editorRowInsertChar(Editor *ed, erow *row, int at, int c) {
-  if (at < 0 || at > row->size) {
-    at = row->size;
-  }
-
-  row->chars = realloc(row->chars, row->size + 2);
-  memmove(&row->chars[at + 1], &row->chars[at], row->size - at + 1);
-  row->size++;
-  row->chars[at] = c;
-  editorUpdateRow(ed, row);
-
-  ed->dirty++;
-}
-
-void editorRowAppendString(Editor *ed, erow *row, char *s, size_t len) {
-  row->chars = realloc(row->chars, row->size + len + 1);
-  memcpy(&row->chars[row->size], s, len);
-
-  row->size += len;
-  row->chars[row->size] = '\0';
-  editorUpdateRow(ed, row);
-  ed->dirty++;
-}
-
 void editorInsertNewline(Editor *ed) {
-  if (ed->cx == 0) {
-    editorInsertRow(ed, ed->cy, "", 0);
+  int n = buf_line_count(ed->buf);
+
+  if (ed->cy >= n) {
+    buf_insert_line(ed->buf, n, "", 0);
+    editorUpdateRow(ed, buf_row(ed->buf, n));
   } else {
-    erow *row = &ed->row[ed->cy];
-    editorInsertRow(ed, ed->cy + 1, &row->chars[ed->cx], row->size - ed->cx);
-    row = &ed->row[ed->cy];
-    row->size = ed->cx;
-    row->chars[row->size] = '\0';
-    editorUpdateRow(ed, row);
+    buf_split_line(ed->buf, ed->cy, ed->cx);
+    editorUpdateRow(ed, buf_row(ed->buf, ed->cy));
+    editorUpdateRow(ed, buf_row(ed->buf, ed->cy + 1));
   }
 
   ed->cy++;
   ed->cx = 0;
 }
 
-void editorRowDelChar(Editor *ed, erow *row, int at) {
-  if (at < 0 || at >= row->size) {
-    return;
-  }
-
-  memmove(&row->chars[at], &row->chars[at + 1], row->size - at);
-
-  row->size--;
-  editorUpdateRow(ed, row);
-  ed->dirty++;
-}
-
 void editorInsertChar(Editor *ed, int c) {
-  if (ed->cy == ed->numrows) {
-    editorInsertRow(ed, ed->numrows, "", 0);
-  }
+  buf_insert_char(ed->buf, ed->cy, ed->cx, c);
+  editorUpdateRow(ed, buf_row(ed->buf, ed->cy));
 
-  editorRowInsertChar(ed, &ed->row[ed->cy], ed->cx, c);
   ed->cx++;
 }
 
 void editorDelChar(Editor *ed) {
-  if (ed->cy == ed->numrows) {
+  if (ed->cy == buf_line_count(ed->buf)) {
     return;
   }
 
@@ -453,16 +363,18 @@ void editorDelChar(Editor *ed) {
     return;
   }
 
-  erow *row = &ed->row[ed->cy];
-
   if (ed->cx > 0) {
-    editorRowDelChar(ed, row, ed->cx - 1);
+    buf_delete_char(ed->buf, ed->cy, ed->cx - 1);
+    editorUpdateRow(ed, buf_row(ed->buf, ed->cy - 1));
+
     ed->cx--;
   } else {
-    ed->cx = ed->row[ed->cy - 1].size;
-    editorRowAppendString(ed, &ed->row[ed->cy - 1], row->chars, row->size);
+    int plen;
 
-    editorDelRow(ed, ed->cy);
+    buf_line(ed->buf, ed->cy - 1, &plen);
+    buf_join_with_prev(ed->buf, ed->cy);
+    editorUpdateRow(ed, buf_row(ed->buf, ed->cy - 1));
+    ed->cx = plen;
     ed->cy--;
   }
 }
@@ -473,9 +385,7 @@ void initEditor(Editor *ed) {
   ed->rx = 0;
   ed->rowoff = 0;
   ed->coloff = 0;
-  ed->numrows = 0;
-  ed->row = NULL;
-  ed->dirty = 0;
+  ed->buf = buf_new();
   ed->filename = NULL;
   ed->statusmsg[0] = '\0';
   ed->statusmsg_time = 0;
@@ -534,8 +444,8 @@ void editorSelectSyntaxHighlight(Editor *ed) {
         ed->syntax = s;
 
         int filerow;
-        for (filerow = 0; filerow < ed->numrows; filerow++) {
-          editorUpdateSyntax(ed, &ed->row[filerow]);
+        for (filerow = 0; filerow < buf_line_count(ed->buf); filerow++) {
+          editorUpdateSyntax(ed, buf_row(ed->buf, filerow));
         }
         return;
       }

@@ -134,7 +134,8 @@ char *editorPrompt(Editor *ed, char *prompt,
 
 void editorMoveCursor(Editor *ed, int key) {
 
-  erow *row = (ed->cy >= ed->numrows) ? NULL : &ed->row[ed->cy];
+  erow *row =
+      (ed->cy >= buf_line_count(ed->buf)) ? NULL : buf_row(ed->buf, ed->cy);
 
   switch (key) {
   case ARROW_LEFT:
@@ -142,7 +143,7 @@ void editorMoveCursor(Editor *ed, int key) {
       ed->cx--;
     } else if (ed->cy > 0) {
       ed->cy--;
-      ed->cx = ed->row[ed->cy].size;
+      ed->cx = buf_row(ed->buf, ed->cy)->size;
     }
     break;
   case ARROW_RIGHT:
@@ -162,12 +163,12 @@ void editorMoveCursor(Editor *ed, int key) {
       ed->cy--;
     break;
   case ARROW_DOWN:
-    if (ed->cy < ed->numrows)
+    if (ed->cy < buf_line_count(ed->buf))
       ed->cy++;
     break;
   }
 
-  row = (ed->cy >= ed->numrows) ? NULL : &ed->row[ed->cy];
+  row = (ed->cy >= buf_line_count(ed->buf)) ? NULL : buf_row(ed->buf, ed->cy);
   int rowlen = row ? row->size : 0;
   if (ed->cx > rowlen) {
     ed->cx = rowlen;
@@ -188,7 +189,7 @@ void editorProcessKeypress(Editor *ed) {
 
   case CTRL_KEY('q'):
 
-    if (ed->dirty && quit_times > 0) {
+    if (buf_dirty(ed->buf) && quit_times > 0) {
       editorSetStatusMessage(ed,
                              "WARNING!!! File has unsaved changes. "
                              "Press Ctrl-Q %d more times to quit.",
@@ -212,8 +213,8 @@ void editorProcessKeypress(Editor *ed) {
     break;
 
   case END_KEY:
-    if (ed->cy < ed->numrows)
-      ed->cx = ed->row[ed->cy].size;
+    if (ed->cy < buf_line_count(ed->buf))
+      ed->cx = buf_row(ed->buf, ed->cy)->size;
     break;
 
   case CTRL_KEY('f'):
@@ -238,8 +239,8 @@ void editorProcessKeypress(Editor *ed) {
 
       ed->cy = ed->rowoff + ed->screenrows - 1;
 
-      if (ed->cy > ed->numrows)
-        ed->cy = ed->numrows;
+      if (ed->cy > buf_line_count(ed->buf))
+        ed->cy = buf_line_count(ed->buf);
     }
     int times = ed->screenrows;
     while (times--)

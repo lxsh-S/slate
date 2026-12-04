@@ -14,8 +14,8 @@
 void editorScroll(Editor *ed) {
   ed->rx = 0;
 
-  if (ed->cy < ed->numrows) {
-    ed->rx = editorRowCxToRx(&ed->row[ed->cy], ed->cx);
+  if (ed->cy < buf_line_count(ed->buf)) {
+    ed->rx = editorRowCxToRx(buf_row(ed->buf, ed->cy), ed->cx);
   }
 
   if (ed->cy < ed->rowoff) {
@@ -41,8 +41,8 @@ void editorDrawRows(Editor *ed, struct abuf *ab) {
 
     int filerow = y + ed->rowoff;
 
-    if (filerow >= ed->numrows) {
-      if (ed->numrows == 0 && y == ed->screenrows / 3) {
+    if (filerow >= buf_line_count(ed->buf)) {
+      if (buf_line_count(ed->buf) == 0 && y == ed->screenrows / 3) {
         char welcome[80];
         int welcomelen = snprintf(welcome, sizeof(welcome),
                                   "Slate editor -- version %s", SLATE_VERSION);
@@ -62,7 +62,10 @@ void editorDrawRows(Editor *ed, struct abuf *ab) {
         abAppend(ab, "~", 1);
       }
     } else {
-      int len = ed->row[filerow].rsize - ed->coloff;
+
+      erow *row = buf_row(ed->buf, filerow);
+
+      int len = row->rsize - ed->coloff;
       if (len < 0)
         len = 0;
 
@@ -70,8 +73,8 @@ void editorDrawRows(Editor *ed, struct abuf *ab) {
         len = ed->screencolumns;
       }
 
-      char *c = &ed->row[filerow].render[ed->coloff];
-      unsigned char *hl = &ed->row[filerow].hl[ed->coloff];
+      char *c = &row->render[ed->coloff];
+      unsigned char *hl = &row->hl[ed->coloff];
       int current_color = -1;
       int j;
 
@@ -122,13 +125,14 @@ void editorDrawStatusBar(Editor *ed, struct abuf *ab) {
   char status[80];
   char rstatus[80];
 
-  int len = snprintf(status, sizeof(status), "%20s - %d lines %s",
-                     ed->filename ? ed->filename : "[No Name :(]", ed->numrows,
-                     ed->dirty ? "(modified)" : "");
+  int len =
+      snprintf(status, sizeof(status), "%20s - %d lines %s",
+               ed->filename ? ed->filename : "[No Name :(]",
+               buf_line_count(ed->buf), buf_dirty(ed->buf) ? "(modified)" : "");
 
   int rlen = snprintf(rstatus, sizeof(rstatus), "%s | %d/%d",
                       ed->syntax ? ed->syntax->filetype : "no ft", ed->cy + 1,
-                      ed->numrows);
+                      buf_line_count(ed->buf));
 
   if (len > ed->screencolumns) {
     len = ed->screencolumns;

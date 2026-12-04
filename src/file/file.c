@@ -17,16 +17,16 @@ char *editorRowsToString(Editor *ed, int *buflen) {
   int totlen = 0;
   int j;
 
-  for (j = 0; j < ed->numrows; j++) {
-    totlen += ed->row[j].size + 1;
+  for (j = 0; j < buf_line_count(ed->buf); j++) {
+    totlen += buf_row(ed->buf, j)->size + 1; //  ed->row[j].size + 1;
   }
   *buflen = totlen;
 
   char *buf = malloc(totlen);
   char *p = buf;
-  for (j = 0; j < ed->numrows; j++) {
-    memcpy(p, ed->row[j].chars, ed->row[j].size);
-    p += ed->row[j].size;
+  for (j = 0; j < buf_line_count(ed->buf); j++) {
+    memcpy(p, buf_row(ed->buf, j)->chars, buf_row(ed->buf, j)->size);
+    p += buf_row(ed->buf, j)->size;
     *p = '\n';
     p++;
   }
@@ -53,12 +53,15 @@ void editorOpen(Editor *ed, char *filename) {
     while (linelen > 0 &&
            (line[linelen - 1] == '\n' || line[linelen - 1] == '\r'))
       linelen--;
-    editorInsertRow(ed, ed->numrows, line, linelen);
+
+    int n = buf_line_count(ed->buf);
+    buf_insert_line(ed->buf, n, line, linelen);
+    editorUpdateRow(ed, buf_row(ed->buf, n));
   }
 
   free(line);
   fclose(fp);
-  ed->dirty = 0;
+  buf_mark_clean(ed->buf);
 }
 
 void editorSave(Editor *ed) {
@@ -90,7 +93,7 @@ void editorSave(Editor *ed) {
       if (written == len) {
         close(fd);
         free(buf);
-        ed->dirty = 0;
+        buf_mark_clean(ed->buf);
         editorSetStatusMessage(ed, "%d bytes written to disk", len);
         return;
       }

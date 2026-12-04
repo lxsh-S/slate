@@ -1,22 +1,14 @@
 #ifndef TERMINAL_H
 #define TERMINAL_H
+#include "../buffer/buffer.h"
 #include "../editor_types.h"
+
 #include <stdio.h>
 #include <termios.h>
 #include <time.h>
 
 #define _BSD_SOURCE
 #define _GNU_SCOURCE
-
-typedef struct erow {
-  int idx;
-  int size;
-  int rsize;
-  char *chars;
-  char *render;
-  unsigned char *hl;
-  int hl_open_comment;
-} erow;
 
 struct Editor {
   int cx, cy;
@@ -25,10 +17,8 @@ struct Editor {
   int coloff;
   int screenrows;
   int screencolumns;
-  int numrows;
-  erow *row;
-  int dirty;
   char *filename;
+  Buffer *buf;
   char statusmsg[80];
   time_t statusmsg_time;
   struct editorSyntax *syntax;
@@ -49,13 +39,12 @@ enum editorHighlight {
 
 #include "../file/file.h"
 
-void editorInsertRow(Editor *ed, int at, char *s, size_t len);
-
 struct abuf {
   char *b;
   int len;
 };
 
+void editorUpdateRow(Editor *ed, erow *row);
 void editorUpdateSyntax(Editor *ed, erow *row);
 int editorSyntaxToColor(int hl);
 void editorSelectSyntaxHighlight(Editor *ed);

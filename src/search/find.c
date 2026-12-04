@@ -6,6 +6,8 @@
 
 void editorFindCallback(Editor *ed, char *query, int key) {
 
+  int n = buf_line_count(ed->buf);
+
   static int last_match = -1;
   static int direction = 1;
 
@@ -13,7 +15,12 @@ void editorFindCallback(Editor *ed, char *query, int key) {
   static char *saved_hl = NULL;
 
   if (saved_hl) {
-    memcpy(ed->row[saved_hl_line].hl, saved_hl, ed->row[saved_hl_line].rsize);
+
+    erow *old = buf_row(ed->buf, saved_hl_line);
+
+    if (old) {
+      memcpy(old->hl, saved_hl, old->rsize);
+    }
     free(saved_hl);
     saved_hl = NULL;
   }
@@ -38,22 +45,22 @@ void editorFindCallback(Editor *ed, char *query, int key) {
   int current = last_match;
 
   int i;
-  for (i = 0; i < ed->numrows; i++) {
+  for (i = 0; i < n; i++) {
     current += direction;
     if (current == -1) {
-      current = ed->numrows - 1;
-    } else if (current == ed->numrows) {
+      current = n - 1;
+    } else if (current == n) {
       current = 0;
     }
 
-    erow *row = &ed->row[current];
+    erow *row = buf_row(ed->buf, current);
     char *match = strstr(row->render, query);
 
     if (match) {
       last_match = current;
       ed->cy = current;
       ed->cx = editorRowRxToCx(row, match - row->render);
-      ed->rowoff = ed->numrows;
+      ed->rowoff = n;
 
       saved_hl_line = current;
       saved_hl = malloc(row->rsize);

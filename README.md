@@ -14,7 +14,7 @@ A simple text editor written in C.
 | Arrows, Home, ENd, PgUp, PgDn keys | Move              |
 | BAckspace, Del keys                | delete characters |
 
-> Remember: Ctrl-Q -> You have to press repeatedly if you have unsaved changes and want to exit the editor, Ctrl-F -> use arrow keys to cycle between matches in your code, Enter will accept and Esc will cancel the search
+> > Remember: Ctrl-Q -> You have to press repeatedly if you have unsaved changes and want to exit the editor, Ctrl-F -> use arrow keys to cycle between matches in your code, Enter will accept and Esc will cancel the search
 
 ## Current features
 
@@ -56,6 +56,22 @@ Or if you want to create a new file
 
 ```
 ./slate
+```
+
+## Download from releases page
+
+Get the compiled binary from releases page and follow this:
+
+- run editor with a premade file
+
+```
+./slate [filename]
+```
+
+- create a new file
+
+```
+./slate #youll later name it yourself when saving
 ```
 
 ## AI usage

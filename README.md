@@ -62,6 +62,11 @@ Or if you want to create a new file
 
 Get the compiled binary from releases page and follow this:
 
+> Dont forget to make the downloaded binary executable!
+```
+chmod +x slate
+```
+
 - run editor with a premade file
 
 ```

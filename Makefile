@@ -1,6 +1,6 @@
 CC = cc
 
-CFLAGS = -Wall -Wextra -pedantic -std=c99 -Isrc
+CFLAGS = -Wall -Wextra -pedantic -std=c99 -Isrc -march=x86-64-v3 -mtune=generic
 
 SRCS = src/main.c \
 			 src/file/file.c \
